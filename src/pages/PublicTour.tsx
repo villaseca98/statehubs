@@ -66,7 +66,7 @@ export default function PublicTour() {
   ].filter(Boolean) as { icon: typeof Ruler; label: string }[];
   const details: [string, string][] = ([
     [text.floor, f.planta], [text.lift, f.ascensor === true ? '✓' : undefined], [text.terrace, f.terraza === true ? '✓' : undefined],
-    [text.energy, f.certificado_energetico], [text.fees, typeof f.gastos_comunidad === 'number' ? `${fmt(f.gastos_comunidad)}${text.perMonth}` : undefined],
+    [text.energy, typeof f.certificado === 'string' ? f.certificado.toUpperCase() : f.certificado_energetico], [text.fees, typeof f.gastos_comunidad === 'number' ? `${fmt(f.gastos_comunidad)}${text.perMonth}` : undefined],
     [text.ibi, typeof f.ibi === 'number' ? fmt(f.ibi) : undefined],
   ] as [string, unknown][]).filter(([, v]) => v !== undefined && v !== '' && v !== null).map(([k, v]) => [k, String(v)]);
 

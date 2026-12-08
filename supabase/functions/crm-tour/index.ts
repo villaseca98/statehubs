@@ -11,7 +11,7 @@
 // fields and images under the same app/record prefix ever leave the server;
 // signed URLs live one hour. Every write is scoped to the tour's app id.
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
-import { ownerReport, ownsAsset, parseTour, publicFacts, TOKEN_RE, TOUR_KEY, tourAssets } from "../_shared/blueprint/tour.ts";
+import { ownerReport, ownsAsset, parseTour, publicFacts, publicTitle, TOKEN_RE, TOUR_KEY, tourAssets } from "../_shared/blueprint/tour.ts";
 import type { PropertyTour, TourEvent } from "../_shared/blueprint/tour.ts";
 import { cleanHistory, cleanLead, leadRecords, systemPrompt, TOUR_TOOLS, transcript } from "../_shared/blueprint/tourAgent.ts";
 import type { LeadPatch } from "../_shared/blueprint/tourAgent.ts";
@@ -83,7 +83,7 @@ async function load(client: DB, f: Found) {
   const agency = await agencyName(client, f);
   const facts = publicFacts(f.data);
   return {
-    title: String(f.data.titulo ?? f.data.nombre ?? ""), agency, facts,
+    title: publicTitle(f.data), agency, facts,
     tour: { rooms: f.tour.rooms, plan: f.tour.plan, start: f.tour.start, agentName: f.tour.agentName ?? "Lucía", welcome: f.tour.welcome ?? "" },
     images, slots: await slotsFor(client, f), ai: !!Deno.env.get("ANTHROPIC_API_KEY"),
   };
@@ -94,7 +94,7 @@ async function upsertLead(client: DB, f: Found, session: string, patch: LeadPatc
   const { data: rows } = await client.from("crm_records").select("id, data").eq("app_id", f.app_id).eq("entity", "conversacion").eq("data->>tour_session", session).limit(1);
   const prev = rows?.[0] as { id: string; data: Record<string, unknown> } | undefined;
   const known: LeadPatch = { ...((prev?.data._tour_lead as LeadPatch) ?? {}), ...patch };
-  const title = String(f.data.titulo ?? f.data.nombre ?? "inmueble");
+  const title = publicTitle(f.data);
   const { contact, conversation, qualified } = leadRecords(known, { propertyId: f.id, title, now: madridNow().toISOString().slice(0, 16), transcript: text });
   let contactId = typeof prev?.data.contacto === "string" ? prev.data.contacto : "";
   if (contactId) {
@@ -114,7 +114,7 @@ async function bookViewing(client: DB, f: Found, session: string, slot: string, 
   if (!lead.name || !lead.phone) return { ok: false, error: "need_name_and_phone" };
   if (await countSince(client, f, { session, kind: "booking" }, 86400e3) >= 2) return { ok: false, error: "already_booked" };
   const r = await upsertLead(client, f, session, lead, text);
-  const title = String(f.data.titulo ?? f.data.nombre ?? "inmueble");
+  const title = publicTitle(f.data);
   const when = slot.replace(" ", "T");
   await client.from("crm_records").insert({ app_id: f.app_id, entity: "cita_inmo", data: {
     titulo: `Visita · ${title} · ${lead.name}`, tipo: "visita", cuando: when, inmueble: f.id, resultado: "pendiente",
@@ -141,7 +141,7 @@ async function chat(client: DB, f: Found, session: string, body: Record<string, 
   const { data: prevRows } = await client.from("crm_records").select("data").eq("app_id", f.app_id).eq("entity", "conversacion").eq("data->>tour_session", session).limit(1);
   const known = (prevRows?.[0]?.data as Record<string, unknown> | undefined)?._tour_lead as Record<string, string> ?? {};
   const system = systemPrompt({
-    facts: publicFacts(f.data), title: String(f.data.titulo ?? f.data.nombre ?? ""), agency: await agencyName(client, f),
+    facts: publicFacts(f.data), title: publicTitle(f.data), agency: await agencyName(client, f),
     agentName: f.tour.agentName ?? "Lucía", language: body.language === "en" ? "en" : "es",
     rooms: f.tour.rooms.map(({ id, name, note }) => ({ id, name, note })), currentRoom: room, slots, known,
   });
@@ -205,7 +205,7 @@ Deno.serve(async (req) => {
     const report = ownerReport((data ?? []) as TourEvent[], f.tour.rooms, new Date());
     const { data: visits } = await client.from("crm_records").select("data").eq("app_id", f.app_id).eq("entity", "cita_inmo").eq("data->>inmueble", f.id);
     const viewings = (visits ?? []).map((v) => String((v.data as Record<string, unknown>).cuando ?? "")).filter(Boolean).sort();
-    return json({ title: String(f.data.titulo ?? f.data.nombre ?? ""), facts: publicFacts(f.data), report, viewings: viewings.slice(-20) });
+    return json({ title: publicTitle(f.data), facts: publicFacts(f.data), report, viewings: viewings.slice(-20) });
   }
 
   const f = await findTour(client, token, "token");
