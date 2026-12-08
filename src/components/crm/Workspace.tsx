@@ -314,7 +314,7 @@ export function Workspace({ blueprint, records, onCreate, onUpdate: persistRecor
           <RecordDialog wide title={`${propertyText.properties}: ${titleOf(hubView.id) ?? ''}`} onClose={() => setHubView(null)}>
             <PropertyHub key={hubView.id} property={records.find(r => r.id === hubView.id)!} records={records} blueprint={blueprint} appId={appId} readOnly={readOnly}
               initialTab={hubView.tab} titleOf={titleOf} onClose={() => setHubView(null)} onOpenRecord={setOpenId} onCreate={(entity, data) => void create(entity, data as RecordData)}
-              onMatcher={setMatcherId} onOpenConversation={openConversation} />
+              onUpdate={readOnly ? undefined : onUpdate} onMatcher={setMatcherId} onOpenConversation={openConversation} />
           </RecordDialog>
         )}
         {matcherId && records.some(r => r.id === matcherId) && (

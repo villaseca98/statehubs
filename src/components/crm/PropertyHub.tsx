@@ -1,17 +1,22 @@
-import { useMemo, useState } from 'react';
-import { CalendarPlus, Heart, Mail, MapPin, MessageCircle, Pencil, Phone, Plus, Sparkles, X } from 'lucide-react';
-import type { AppRecord, Blueprint } from '@shared/blueprint/types';
+import { lazy, Suspense, useMemo, useState } from 'react';
+import { CalendarPlus, Compass, Heart, Mail, MapPin, MessageCircle, Pencil, Phone, Plus, Sparkles, X } from 'lucide-react';
+import type { AppRecord, Blueprint, RecordData } from '@shared/blueprint/types';
+import { parseTour, TOUR_KEY } from '@shared/blueprint/tour';
 import { bookingFrom, bookingTo, dealCommission, isCancelled, propertyHub, viewingAt, viewingConfirmed } from '@/lib/crm/propertyHub';
 import { explicitlyQualified, recordLabel } from '@/lib/crm/propertyFeed';
 import { contactLinks, currencyCode, money, propertyLocation, propertyPrice, shortDate } from '@/lib/crm/propertyFormat';
 import { parseTranscript } from '@/lib/crm/conversations';
 import { usePropertyFeedText } from '@/i18n/propertyFeed';
 import { useHubText } from '@/i18n/hub';
+import { useTourText } from '@/i18n/tour';
 import { useI18n } from '@/i18n';
 import { PropertyGallery } from './PropertyGallery';
 import { RecordActivity } from './RecordActivity';
 import { useRuntime } from './runtimeContext';
 import type { HubTab } from './PropertyCard';
+
+// three.js only loads when someone opens a tour.
+const PropertyTourTab = lazy(() => import('@/components/tour/PropertyTourTab').then(m => ({ default: m.PropertyTourTab })));
 
 const pill = 'min-h-11 shrink-0 rounded-full px-3.5 py-2 text-sm font-medium transition';
 const ghost = 'inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition hover:bg-[var(--crm-soft)] disabled:opacity-40';
@@ -24,12 +29,12 @@ const label = (blueprint: Blueprint, r: AppRecord, key: string) => {
 };
 
 /** The mini-CRM of one property. It reads the shared records, so a change anywhere shows up here and vice versa. */
-export function PropertyHub({ property, records, blueprint, appId, readOnly, initialTab = 'overview', titleOf, onClose, onOpenRecord, onCreate, onMatcher, onOpenConversation }: {
+export function PropertyHub({ property, records, blueprint, appId, readOnly, initialTab = 'overview', titleOf, onClose, onOpenRecord, onCreate, onUpdate, onMatcher, onOpenConversation }: {
  property: AppRecord; records: AppRecord[]; blueprint: Blueprint; appId?: string; readOnly: boolean; initialTab?: HubTab;
  titleOf: (id: string) => string | undefined; onClose: () => void; onOpenRecord: (id: string) => void;
- onCreate: (entity: string, data: Record<string, unknown>) => void; onMatcher: (id: string) => void; onOpenConversation: (id: string) => void;
+ onCreate: (entity: string, data: Record<string, unknown>) => void; onUpdate?: (id: string, patch: RecordData) => void; onMatcher: (id: string) => void; onOpenConversation: (id: string) => void;
 }) {
- const t = usePropertyFeedText(); const h = useHubText(); const { language } = useI18n(); const runtime = useRuntime();
+ const t = usePropertyFeedText(); const h = useHubText(); const tt = useTourText(); const { language } = useI18n(); const runtime = useRuntime();
  const hub = useMemo(() => propertyHub(property, records, blueprint), [property, records, blueprint]);
  const [tab, setTab] = useState<HubTab>(initialTab);
  const [leadGroup, setLeadGroup] = useState<'qualified' | 'potential' | 'fresh' | 'discarded'>(hub.leads.qualified.length ? 'qualified' : 'potential');
@@ -46,7 +51,7 @@ export function PropertyHub({ property, records, blueprint, appId, readOnly, ini
  const contacts = [...hub.leads.qualified, ...hub.leads.potential];
  const allContacts = records.filter(r => r.entity === 'contacto_inmo' && r.data.crm_archived !== true && Boolean(r.is_sample) === Boolean(property.is_sample));
  const tabs: [HubTab, string, number | null][] = [
-  ['overview', h.overview, null], ['leads', h.leads, leads], ['conversations', h.conversations, hub.conversations.length],
+  ['overview', h.overview, null], ...(!hub.holiday ? [['tour', tt.tab, null] as [HubTab, string, null]] : []), ['leads', h.leads, leads], ['conversations', h.conversations, hub.conversations.length],
   ['viewings', hub.holiday ? h.bookings : h.viewings, hub.holiday ? hub.bookings.upcoming.length : hub.viewings.upcoming.length],
   ...(!hub.holiday && hasDeals ? [['deals', h.deals, hub.deals.open.length] as [HubTab, string, number]] : []), ['activity', h.activity, null],
  ];
@@ -92,6 +97,11 @@ export function PropertyHub({ property, records, blueprint, appId, readOnly, ini
    {tab === 'overview' && <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
     <div className="overflow-hidden rounded-[22px] border" style={border}><PropertyGallery key={property.id} record={property} title={title} /></div>
     <div className="space-y-4">
+     {!hub.holiday && (() => { const tour = parseTour(property.data[TOUR_KEY]); return <button type="button" onClick={() => setTab('tour')} className="group flex w-full items-center gap-3 overflow-hidden rounded-2xl p-4 text-left text-white shadow-sm transition hover:-translate-y-0.5 motion-reduce:transform-none" style={{ background: 'linear-gradient(135deg, #2a0a12, #b41636)' }}>
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/15"><Compass className="h-5 w-5" aria-hidden="true" /></span>
+      <span className="min-w-0 flex-1"><span className="block font-semibold">{tt.editorTitle}{tour.published ? ` · ${tt.published}` : ''}</span><span className="block truncate text-xs text-white/75">{tour.rooms.length ? tt.rooms360(tour.rooms.length) : tt.sampleHelp}</span></span>
+      <span className="shrink-0 text-sm font-semibold opacity-80 group-hover:opacity-100">{tour.rooms.length ? tt.open : tt.edit} →</span>
+     </button>; })()}
      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{kpis.map(([name, value, target]) => <button key={name} type="button" onClick={() => setTab(target)} className="rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 motion-reduce:transform-none" style={{ ...border, background: 'var(--crm-surface)' }}>
       <span className="block text-2xl font-semibold tabular-nums">{value}</span><span className="text-xs" style={{ color: 'var(--crm-muted)' }}>{name}</span></button>)}</div>
      <section className="rounded-2xl border p-4" style={{ ...border, background: 'var(--crm-surface)' }}>
@@ -166,6 +176,8 @@ export function PropertyHub({ property, records, blueprint, appId, readOnly, ini
     </section>)}
     <p className="text-xs" style={{ color: 'var(--crm-muted)' }}>{h.offersPending}</p>
    </div>}
+
+   {tab === 'tour' && <Suspense fallback={<p role="status" className="text-sm" style={{ color: 'var(--crm-muted)' }}>{tt.loadingRoom}</p>}><PropertyTourTab property={property} records={records} appId={appId} readOnly={readOnly} onUpdate={onUpdate} /></Suspense>}
 
    {tab === 'activity' && <>{entity && <RecordActivity appId={appId} record={property} entity={entity} readOnly={readOnly} />}</>}
   </div>

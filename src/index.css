@@ -129,3 +129,8 @@
 @keyframes sh-card-in { from { opacity: 0; transform: translate3d(0,10px,0) scale(.98); } to { opacity: 1; transform: none; } }
 .sh-card-in { animation: sh-card-in 320ms cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .sh-card-in { animation: none; } }
+
+/* Virtual tour: slow pan across a normal photo, so a flat room still feels alive. */
+@keyframes sh-tour-pan { from { transform: scale(1.08) translateX(-2%); } to { transform: scale(1.08) translateX(2%); } }
+.sh-tour-pan { animation: sh-tour-pan 18s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .sh-tour-pan { animation: none; } }

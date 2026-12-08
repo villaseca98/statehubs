@@ -435,7 +435,7 @@ export const LIBRARY: Record<string, Entity> = {
       { key: 'huespedes', label: 'Personas', type: 'number' },
       { key: 'disparador', label: 'Empezó por', type: 'select', options: opts(['comentario', 'Comentario', 'pink'], ['historia', 'Historia', 'purple'], ['dm', 'Mensaje directo', 'blue'], ['anuncio', 'Anuncio', 'amber']) },
       { key: 'palabra_clave', label: 'Palabra clave', type: 'text' },
-      { key: 'canal', label: 'Canal', type: 'select', options: opts(['instagram', 'Instagram', 'pink']) },
+      { key: 'canal', label: 'Canal', type: 'select', options: opts(['instagram', 'Instagram', 'pink'], ['web_chat', 'Tour virtual', 'green']) },
       { key: 'contacto', label: 'Contacto', type: 'relation', relation: 'contacto_inmo' },
       { key: 'inmueble', label: 'Inmueble', type: 'relation', relation: 'inmueble' },
       { key: 'cita', label: 'Cita', type: 'datetime' },

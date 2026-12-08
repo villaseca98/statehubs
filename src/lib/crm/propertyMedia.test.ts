@@ -16,7 +16,7 @@ describe('property media security boundaries', () => {
   });
   it('enforces size and empty-file limits', () => {
     expect(() => validateAsset(new File([], 'empty.pdf', { type: 'application/pdf' }), 'document')).toThrow();
-    const large = { type: 'image/png', size: 9 * 1024 * 1024 } as File;
+    const large = { type: 'image/png', size: 13 * 1024 * 1024 } as File; // panoramas may be up to 12 MB
     expect(() => validateAsset(large, 'image')).toThrow();
   });
 });

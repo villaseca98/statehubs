@@ -8,7 +8,7 @@ import { useHubText } from '@/i18n/hub';
 import { useI18n } from '@/i18n';
 import { PropertyCover } from './PropertyCover';
 
-export type HubTab = 'overview' | 'leads' | 'conversations' | 'viewings' | 'deals' | 'activity';
+export type HubTab = 'overview' | 'tour' | 'leads' | 'conversations' | 'viewings' | 'deals' | 'activity';
 const iconButton = 'grid h-11 w-11 place-items-center rounded-full transition hover:bg-[var(--crm-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40';
 
 /** One property: photo, essentials and real indicators. The card opens the mini-CRM; actions stay as discreet icons. */
