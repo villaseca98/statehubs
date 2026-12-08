@@ -5,7 +5,7 @@ Constructor de CRM y ERP para pymes y autónomos en España. Español de España
 ## Ideas que no se negocian
 
 - **Un CRM que dice qué toca hoy.** La app abre en «Hoy» (`lib/crm/today.ts`). Todo lo nuevo debe alimentar o respetar esa pantalla: fechas útiles (cita, vence, límite, entrega, caduca) y estados con un final claro.
-- **Limpio.** Una sección cada vez, ficha en panel lateral, herramientas (Piezas, IA, Historial) abajo en el menú. El 3D es solo para presentar StateHubs (portada y reels), nunca dentro de la app del cliente. No volver a meter todo en una página ni catálogos de estilos: hay un solo diseño (`_shared/blueprint/look.ts`).
+- **Limpio.** Una sección cada vez, ficha en panel lateral, herramientas (Piezas, IA, Historial) abajo en el menú. El 3D decorativo es solo para presentar StateHubs (portada y reels). La única excepción es funcional: el **tour virtual de cada inmueble** (fotos 360° sobre el plano), que es el centro del producto desde el 8/12/2026. No volver a meter todo en una página ni catálogos de estilos: hay un solo diseño (`_shared/blueprint/look.ts`).
 - **La IA solo escribe el plano** (JSON: entidades, campos, vistas). Nunca código.
 - **Propuesta antes de aplicar, siempre con vuelta atrás.** Cada aplicación crea una versión; deshacer crea otra. Nunca se reescribe el historial.
 - **Nunca cambies la `key` de algo existente** en un plano: los datos dependen de ella. Quitar un campo o una pieza lo oculta, no lo borra.
@@ -58,3 +58,13 @@ StateHubs es solo para inmobiliarias y alquiler turístico, y es **una sola app*
   - **Google Cloud:** activar «Google Calendar API»; pantalla de consentimiento con los permisos `calendar.events`, `calendar.freebusy`, `openid` y `email`; credencial «ID de cliente de OAuth» de tipo «Aplicación web» con **URI de redireccionamiento autorizado** `https://<ref>.supabase.co/functions/v1/crm-google` (otra URL: ponla también en el secreto `GOOGLE_REDIRECT_URI`).
   - **Desplegar** con `supabase functions deploy crm-google --no-verify-jwt` (Google vuelve sin sesión de Supabase; la función comprueba el JWT en cada POST) y aplicar la migración `20261012120000_crm_google.sql`.
 - `crm-instagram`: el asistente de Instagram (ver «Instagram»). Se despliega con `--no-verify-jwt`.
+
+## Tour virtual («El piso que se enseña solo»)
+
+Desde 2026-12-08 StateHubs gira alrededor del tour de cada inmueble: plano + una foto 360° (o normal) por estancia + puertas entre estancias, con un asistente (Lucía por defecto) que responde, cualifica y reserva visitas, y un informe semanal para el propietario.
+
+- **Datos:** `inmueble.data.statehubs_tour` (tipos y saneado en `_shared/blueprint/tour.ts`, `parseTour` nunca lanza). Las imágenes son rutas privadas de `crm-property-media`; `sample:<nombre>` solo para la demo. Publicar crea dos tokens estables: comprador `/v/<token>` y propietario `/p/<ownerToken>`.
+- **Público sin login:** `crm-tour` (desplegar con `--no-verify-jwt`), acciones `load`, `event`, `chat`, `book`, `owner`. Solo salen los campos de `PUBLIC_FIELDS` y URLs firmadas de 1 h de la misma app/inmueble. Límites por sesión y por tour. El asistente (prompt y herramientas en `tourAgent.ts`) crea `conversacion` (canal `web_chat`), `contacto_inmo` y `cita_inmo` «pendiente»; nunca confirma ni negocia precio.
+- **Eventos:** tabla `crm_tour_events` (migración `20261208120000_property_tours.sql`), RLS de lectura por agencia y sin escritura de clientes; el informe sale de `ownerReport()` (sin IA). El propietario solo ve números, nunca datos de compradores.
+- **UI:** visor `components/tour/PanoramaViewer.tsx` (three.js, carga diferida; sin WebGL cae a imagen desplazable), `TourPlayer`, `PlanMap`, editor en la pestaña «Tour e informe» de cada inmueble (`PropertyTourTab.tsx`), páginas `pages/PublicTour.tsx` y `pages/OwnerPortal.tsx`. La demo vive en `/v/demo` y `/p/demo`.
+- **Poner en marcha:** aplicar la migración, `supabase functions deploy crm-tour --no-verify-jwt`, secreto `ANTHROPIC_API_KEY`. En Vercel, la protección de despliegues debe estar desactivada en producción para que `/v/` y `/p/` sean públicas.

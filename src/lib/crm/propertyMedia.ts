@@ -2,7 +2,7 @@ import { server } from '@/lib/supabase';
 
 export const PROPERTY_BUCKET = 'crm-property-media';
 export type PropertyAsset = { path: string; name: string; kind: 'image' | 'document' };
-const MAX_IMAGE = 8 * 1024 * 1024;
+const MAX_IMAGE = 12 * 1024 * 1024; // 360° panoramas are large; the bucket allows 12 MB
 const MAX_DOCUMENT = 12 * 1024 * 1024;
 const IMAGES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const DOCUMENTS = new Set(['application/pdf']);
@@ -15,7 +15,7 @@ export function parseAssets(value: unknown): PropertyAsset[] {
   );
 }
 export function validateAsset(file: File, kind: PropertyAsset['kind']) {
-  if (kind === 'image' && (!IMAGES.has(file.type) || file.size > MAX_IMAGE)) throw new Error('Solo JPG, PNG o WebP de hasta 8 MB.');
+  if (kind === 'image' && (!IMAGES.has(file.type) || file.size > MAX_IMAGE)) throw new Error('Solo JPG, PNG o WebP de hasta 12 MB.');
   if (kind === 'document' && (!DOCUMENTS.has(file.type) || file.size > MAX_DOCUMENT)) throw new Error('Solo PDF de hasta 12 MB.');
   if (file.size === 0) throw new Error('El archivo está vacío.');
 }

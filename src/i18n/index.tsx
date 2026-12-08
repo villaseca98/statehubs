@@ -32,7 +32,12 @@ const messages = {
 export type MessageKey = keyof typeof messages.en;
 const STORAGE_KEY = 'statehubs.language.v1';
 function storedLanguage(): Language {
- try { return localStorage.getItem(STORAGE_KEY) === 'es' ? 'es' : 'en'; } catch { return 'en'; }
+ try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved === 'es' || saved === 'en') return saved;
+  // First visit: follow the browser, so a buyer in Spain opening a tour link reads Spanish.
+  return typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('es') ? 'es' : 'en';
+ } catch { return 'en'; }
 }
 type I18nContextValue = { language:Language; setLanguage:(language:Language)=>void; t:(key:MessageKey)=>string };
 const I18nContext = createContext<I18nContextValue | null>(null);
