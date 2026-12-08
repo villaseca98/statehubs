@@ -634,6 +634,12 @@ export const MODULES: ModuleDef[] = [
     }],
   },
   {
+    key: 'mi_venta', kinds: ['crm'], name: 'Mi venta', icon: 'Home',
+    pitch: 'Para particulares: tu casa, los pasos hasta la notaría y lo que te ahorras frente a una agencia.',
+    entities: ['inmueble'],
+    views: [{ key: 'mi_venta', label: 'Mi venta', type: 'sale', entity: 'inmueble' }],
+  },
+  {
     key: 'centro', kinds: ['crm'], name: 'Centro de operaciones', icon: 'LayoutDashboard',
     pitch: 'Lo que pasa hoy: entradas, salidas, limpiezas, visitas, operaciones abiertas y avisos.',
     entities: [],
@@ -755,7 +761,9 @@ export const PACKS: { key: PackKey; name: string; pitch: string; modules: string
 // The pieces an agency picks from; the older generic ones stay available under «Más piezas».
 const AGENCY = ['centro', 'contactos_inmo', 'instagram', 'operaciones_inmo', 'cartera', 'agenda_inmo', 'turistico', 'equipo', 'analisis', 'documentos', 'automatizaciones', 'gastos'];
 export const agencyModules = () => AGENCY.map((k) => MODULES.find((m) => m.key === k)!);
-export const extraModules = () => MODULES.filter((m) => !AGENCY.includes(m.key));
+// «Mi venta» is the particular mode's home; agencies never get it as a piece.
+const SELLER_ONLY = new Set(['mi_venta']);
+export const extraModules = () => MODULES.filter((m) => !AGENCY.includes(m.key) && !SELLER_ONLY.has(m.key));
 export const composePack = (pack: PackKey, name: string) => composeApp('crm', name, PACKS.find((p) => p.key === pack)?.modules ?? PACKS[2].modules);
 
 const PANEL: Record<string, DashboardWidget[]> = {
@@ -790,8 +798,8 @@ const ORDER: Record<AppKind, string[]> = {
   erp: ['panel', 'analisis', 'facturas', 'pedidos', 'inventario', 'movimientos', 'clientes', 'compras', 'gastos', 'operaciones', 'presupuestos', 'proyectos', 'contactos', 'documentos', 'automatizaciones', 'agenda', 'leads', 'embudo', 'inmuebles', 'visitas', 'soporte', 'centro', 'contactos_inmo', 'instagram', 'operaciones_inmo', 'cartera', 'agenda_inmo', 'turistico', 'equipo'],
 };
 const rankIn = (kind: AppKind, key: string) => { const i = ORDER[kind].indexOf(key); return i < 0 ? ORDER[kind].length : i; };
-export const modulesFor = (kind: AppKind) => MODULES.filter((m) => m.kinds.includes(kind)).sort((a, b) => rankIn(kind, a.key) - rankIn(kind, b.key));
-export const otherModules = (kind: AppKind) => MODULES.filter((m) => !m.kinds.includes(kind)).sort((a, b) => rankIn(kind, a.key) - rankIn(kind, b.key));
+export const modulesFor = (kind: AppKind) => MODULES.filter((m) => m.kinds.includes(kind) && !SELLER_ONLY.has(m.key)).sort((a, b) => rankIn(kind, a.key) - rankIn(kind, b.key));
+export const otherModules = (kind: AppKind) => MODULES.filter((m) => !m.kinds.includes(kind) && !SELLER_ONLY.has(m.key)).sort((a, b) => rankIn(kind, a.key) - rankIn(kind, b.key));
 
 // Entities a set of keys needs, following relations (pedido → cliente).
 function withDependencies(keys: string[]): string[] {

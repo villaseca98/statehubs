@@ -11,6 +11,8 @@ import { WorklistView } from './WorklistView';
 import { AnalysisView } from './AnalysisView';
 import { TimelineView } from './TimelineView';
 import { RecordPanel } from './RecordPanel';
+import { SellerWorkspace } from '@/components/seller/SellerWorkspace';
+import { isSellerApp } from '@shared/blueprint/seller';
 import { RecordDialog } from './RecordDialog';
 import { TodayView } from './TodayView';
 import { OpsView } from './OpsView';
@@ -84,7 +86,13 @@ const SECTION_EN: Record<string,string> = {
 };
 const englishLabel = (key:string,label:string) => SECTION_EN[key.toLowerCase()] ?? SECTION_EN[label.toLowerCase()] ?? label;
 
-export function Workspace({ blueprint, records, onCreate, onUpdate: persistRecord, onDelete, onWebhook, onSyncIcal, tools = [], banner, now, className = '', appId, readOnly = false, canDelete = true }: WorkspaceProps) {
+export function Workspace(props: WorkspaceProps) {
+  // Particular mode (one owner, one home) has its own shell; agencies keep this one.
+  if (isSellerApp(props.blueprint)) return <SellerWorkspace {...props} />;
+  return <AgencyWorkspace {...props} />;
+}
+
+function AgencyWorkspace({ blueprint, records, onCreate, onUpdate: persistRecord, onDelete, onWebhook, onSyncIcal, tools = [], banner, now, className = '', appId, readOnly = false, canDelete = true }: WorkspaceProps) {
   const text = useProductText();
   const contactsText = useContactText();
   const propertyText = usePropertyFeedText();

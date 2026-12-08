@@ -55,8 +55,8 @@ export interface Entity {
 // timeline: one row per record of rowField's entity (a property) with a bar
 // per record from startField to endField (a reservation), overlaps flagged.
 // cards: a gallery of records with a photo (imageField) and their key fields.
-export type ViewType = 'table' | 'kanban' | 'calendar' | 'dashboard' | 'worklist' | 'analysis' | 'ops' | 'timeline' | 'cards';
-export const VIEW_TYPES: ViewType[] = ['table', 'kanban', 'calendar', 'dashboard', 'worklist', 'analysis', 'ops', 'timeline', 'cards'];
+export type ViewType = 'table' | 'kanban' | 'calendar' | 'dashboard' | 'worklist' | 'analysis' | 'ops' | 'timeline' | 'cards' | 'sale';
+export const VIEW_TYPES: ViewType[] = ['table', 'kanban', 'calendar', 'dashboard', 'worklist', 'analysis', 'ops', 'timeline', 'cards', 'sale'];
 
 // Worklist actions. Each is a button on a row, shown only in the stages
 // listed in `when` (all stages if empty), so what you can do depends on

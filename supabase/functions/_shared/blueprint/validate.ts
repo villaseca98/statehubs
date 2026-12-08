@@ -87,7 +87,7 @@ export function validateBlueprint(bp: unknown): string[] {
       for (const k of Array.isArray(a.entities) ? a.entities : []) if (!entities.has(k)) err(`Vista ${v.key}: analysis.entities incluye "${k}", que no existe.`);
       continue;
     }
-    if (v.type === 'ops') continue;
+    if (v.type === 'ops' || v.type === 'sale') continue;
     if (!entities.has(v.entity ?? '')) { err(`Vista ${v.key}: la entidad "${v.entity}" no existe.`); continue; }
     const ent = v.entity as string;
     if (v.type === 'table') {

@@ -29,10 +29,12 @@ const label = (blueprint: Blueprint, r: AppRecord, key: string) => {
 };
 
 /** The mini-CRM of one property. It reads the shared records, so a change anywhere shows up here and vice versa. */
-export function PropertyHub({ property, records, blueprint, appId, readOnly, initialTab = 'overview', titleOf, onClose, onOpenRecord, onCreate, onUpdate, onMatcher, onOpenConversation }: {
+export function PropertyHub({ property, records, blueprint, appId, readOnly, initialTab = 'overview', titleOf, onClose, onOpenRecord, onCreate, onUpdate, onMatcher, onOpenConversation, seller = false }: {
  property: AppRecord; records: AppRecord[]; blueprint: Blueprint; appId?: string; readOnly: boolean; initialTab?: HubTab;
  titleOf: (id: string) => string | undefined; onClose: () => void; onOpenRecord: (id: string) => void;
  onCreate: (entity: string, data: Record<string, unknown>) => void; onUpdate?: (id: string, patch: RecordData) => void; onMatcher: (id: string) => void; onOpenConversation: (id: string) => void;
+ /** Particular mode: the seller shell gives the tabs; no agency tools (Matcher, deals). */
+ seller?: boolean;
 }) {
  const t = usePropertyFeedText(); const h = useHubText(); const tt = useTourText(); const { language } = useI18n(); const runtime = useRuntime();
  const hub = useMemo(() => propertyHub(property, records, blueprint), [property, records, blueprint]);
@@ -53,7 +55,7 @@ export function PropertyHub({ property, records, blueprint, appId, readOnly, ini
  const tabs: [HubTab, string, number | null][] = [
   ['overview', h.overview, null], ...(!hub.holiday ? [['tour', tt.tab, null] as [HubTab, string, null]] : []), ['leads', h.leads, leads], ['conversations', h.conversations, hub.conversations.length],
   ['viewings', hub.holiday ? h.bookings : h.viewings, hub.holiday ? hub.bookings.upcoming.length : hub.viewings.upcoming.length],
-  ...(!hub.holiday && hasDeals ? [['deals', h.deals, hub.deals.open.length] as [HubTab, string, number]] : []), ['activity', h.activity, null],
+  ...(!hub.holiday && hasDeals && !seller ? [['deals', h.deals, hub.deals.open.length] as [HubTab, string, number]] : []), ['activity', h.activity, null],
  ];
  const schedule = async (e: React.FormEvent) => {
   e.preventDefault(); if (!runtime || readOnly || busy || !when) return;
@@ -69,7 +71,7 @@ export function PropertyHub({ property, records, blueprint, appId, readOnly, ini
  const groups = { qualified: hub.leads.qualified, potential: hub.leads.potential, fresh: hub.leads.fresh, discarded: hub.leads.discarded };
 
  return <div className="flex h-full min-h-0 flex-col" style={{ background: 'var(--crm-bg)', color: 'var(--crm-text)' }}>
-  <header className="flex items-start gap-3 border-b px-4 py-3 md:px-6" style={{ ...border, background: 'var(--crm-surface)' }}>
+  {!seller && <><header className="flex items-start gap-3 border-b px-4 py-3 md:px-6" style={{ ...border, background: 'var(--crm-surface)' }}>
    <div className="min-w-0 flex-1">
     <p className="text-[11px] font-semibold uppercase tracking-[.16em]" style={{ color: 'var(--crm-primary)' }}>{h.hub}</p>
     <h2 className="truncate text-xl font-semibold md:text-2xl">{title}</h2>
@@ -88,7 +90,7 @@ export function PropertyHub({ property, records, blueprint, appId, readOnly, ini
   <nav aria-label={h.hub} className="sh-scroll-x flex gap-1 border-b px-3 py-2 md:px-5" style={{ ...border, background: 'var(--crm-surface)' }}>
    {tabs.map(([key, name, count]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={pill}
     style={tab === key ? { background: 'var(--crm-primary)', color: 'var(--crm-primary-text)' } : { color: 'var(--crm-muted)' }}>{name}{count !== null && <span className="ml-1.5 tabular-nums opacity-80">{count}</span>}</button>)}
-  </nav>
+  </nav></>}
   <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6">
    {readOnly && <p className="mb-4 rounded-xl px-3 py-2 text-sm" style={{ background: 'var(--crm-soft)' }}>{h.noPermission}</p>}
    {notice && <p role="status" className="mb-4 rounded-xl px-3 py-2 text-sm" style={{ background: 'var(--crm-soft)' }}>{notice}</p>}
@@ -133,7 +135,7 @@ export function PropertyHub({ property, records, blueprint, appId, readOnly, ini
       {links.phone && <a className={ghost} style={border} href={`tel:${links.phone}`}><Phone className="h-4 w-4" />{h.call}</a>}
       {links.email && <a className={ghost} style={border} href={`mailto:${encodeURIComponent(links.email)}`}><Mail className="h-4 w-4" />{h.email}</a>}
       {links.whatsapp && <a className={ghost} style={border} href={links.whatsapp} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />{h.whatsapp}</a>}
-      {leadGroup !== 'discarded' && <button type="button" className={ghost} style={border} onClick={() => onMatcher(c.id)}><Sparkles className="h-4 w-4" />{h.findMatches}</button>}
+      {leadGroup !== 'discarded' && !seller && <button type="button" className={ghost} style={border} onClick={() => onMatcher(c.id)}><Sparkles className="h-4 w-4" />{h.findMatches}</button>}
      </div>
     </li>; })}</ul>
    </div>}

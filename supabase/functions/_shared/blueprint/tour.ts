@@ -139,7 +139,7 @@ export function publish(t: PropertyTour, on: boolean): PropertyTour {
 // ── Public facts ────────────────────────────────────────────────────────────
 // Only these property fields ever leave the CRM on the public page. Contact
 // details, owner, notes, commissions and internal fields never do.
-export const PUBLIC_FIELDS = ['titulo', 'nombre', 'tipo', 'operacion', 'precio', 'moneda', 'currency', 'metros', 'habitaciones', 'banos', 'zona', 'ciudad', 'barrio', 'planta', 'ascensor', 'terraza', 'garaje', 'orientacion', 'anio', 'estado_conservacion', 'gastos_comunidad', 'ibi', 'certificado_energetico', 'calefaccion', 'aire', 'descripcion', 'description', 'capacidad', 'referencia'] as const;
+export const PUBLIC_FIELDS = ['titulo', 'nombre', 'tipo', 'operacion', 'precio', 'moneda', 'currency', 'metros', 'habitaciones', 'banos', 'zona', 'ciudad', 'barrio', 'planta', 'ascensor', 'terraza', 'garaje', 'orientacion', 'anio', 'estado_conservacion', 'gastos_comunidad', 'ibi', 'certificado_energetico', 'certificado', 'calefaccion', 'aire', 'descripcion', 'description', 'capacidad', 'referencia'] as const;
 export type PublicFacts = Partial<Record<(typeof PUBLIC_FIELDS)[number], string | number | boolean>>;
 export function publicFacts(data: Record<string, unknown>): PublicFacts {
   const out: PublicFacts = {};
@@ -150,6 +150,14 @@ export function publicFacts(data: Record<string, unknown>): PublicFacts {
     else if (typeof v === 'string' && v.trim()) out[k] = v.trim().slice(0, k === 'descripcion' || k === 'description' ? 1500 : 120);
   }
   return out;
+}
+
+/** The public name of a listing: its title, or «Piso en Ruzafa». Never the street address. */
+export function publicTitle(data: Record<string, unknown>): string {
+  const t = typeof data.titulo === 'string' && data.titulo.trim() ? data.titulo : typeof data.nombre === 'string' ? data.nombre : '';
+  if (t.trim()) return t.trim().slice(0, 120);
+  const kind = typeof data.tipo === 'string' && data.tipo ? data.tipo[0].toUpperCase() + data.tipo.slice(1) : 'Vivienda';
+  return typeof data.zona === 'string' && data.zona.trim() ? `${kind} en ${data.zona.trim()}`.slice(0, 120) : kind;
 }
 
 /** Monthly mortgage payment, for the assistant and the buyer card. */
